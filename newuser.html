@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register - CarPooling</title>
+    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.3.1/jquery.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/js-cookie@3.0.5/dist/js.cookie.min.js"></script>
+    <!-- Web3.js-->
+    <script src="node_modules/web3.js-browser/build/web3.js"></script>
+    <script src="node_modules/web3/dist/web3.min.js"></script>
+    <script src="web3connection.js"></script> 
+    <link rel="stylesheet" href="global.css" />
+</head>
+<body>
+    <!-- Modern registration form with better validation and UX -->
+    <div class="page-container">
+        <div class="container">
+            <header class="header">
+                <h1>🚗 Join CarPooling</h1>
+                <p class="header-subtitle">Create your account to start sharing rides</p>
+                <nav class="nav-right">
+                    <a class="btn btn-outline" href="index.html">Back to Login</a>
+                </nav>
+            </header>
+
+            <main>
+                <div class="form-container">
+                    <div class="card">
+                        <div class="card-header">
+                            <h2 class="card-title">Create New Account</h2>
+                        </div>
+                        <div class="card-content">
+                            <form id="registrationForm">
+                                <div class="form-group">
+                                    <label for="username" class="form-label">Full Name</label>
+                                    <input 
+                                        type="text" 
+                                        id="username" 
+                                        class="form-input"
+                                        placeholder="Enter your full name" 
+                                        required
+                                        minlength="2"
+                                    />
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="useremail" class="form-label">Email Address</label>
+                                    <input 
+                                        type="email" 
+                                        id="useremail" 
+                                        class="form-input"
+                                        placeholder="Enter your email address" 
+                                        required
+                                    />
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="usercontact" class="form-label">Contact Number</label>
+                                    <input 
+                                        type="tel" 
+                                        id="usercontact" 
+                                        class="form-input"
+                                        placeholder="Enter your phone number" 
+                                        required
+                                        pattern="[0-9+\-\s]+"
+                                    />
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="hashaddress" class="form-label">Wallet Address</label>
+                                    <input 
+                                        type="text" 
+                                        id="hashaddress" 
+                                        class="form-input"
+                                        placeholder="Enter your Web3 wallet address" 
+                                        required
+                                        minlength="40"
+                                    />
+                                    <small class="text-muted">This will be your unique identifier on the blockchain</small>
+                                </div>
+
+                                <div class="form-group">
+                                    <button type="button" id="btn_action" class="btn btn-primary" style="width: 100%;">
+                                        Create Account
+                                    </button>
+                                </div>
+
+                                <div id="message" style="display: none;"></div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </main>
+        </div>
+    </div>
+
+    <!-- Enhanced JavaScript with form validation and better UX -->
+    <script>
+        $(document).ready(function(){
+            function showMessage(text, type) {
+                $("#message").removeClass('message-success message-error')
+                    .addClass('message message-' + type)
+                    .html(text)
+                    .show();
+            }
+            
+            function validateForm() {
+                var username = $("#username").val().trim();
+                var email = $("#useremail").val().trim();
+                var contact = $("#usercontact").val().trim();
+                var hashcode = $("#hashaddress").val().trim();
+                
+                if (!username || username.length < 2) {
+                    showMessage("Please enter a valid name (at least 2 characters)", "error");
+                    return false;
+                }
+                
+                if (!email || !email.includes('@')) {
+                    showMessage("Please enter a valid email address", "error");
+                    return false;
+                }
+                
+                if (!contact || contact.length < 10) {
+                    showMessage("Please enter a valid contact number", "error");
+                    return false;
+                }
+                
+                if (!hashcode || hashcode.length < 40) {
+                    showMessage("Please enter a valid wallet address", "error");
+                    return false;
+                }
+                
+                return true;
+            }
+            
+            $("#btn_action").click(function(){
+                $("#message").hide();
+                
+                if (!validateForm()) {
+                    return;
+                }
+                
+                var hashcode = $("#hashaddress").val().trim();
+                var uname = $("#username").val().trim();
+                var uemail = $("#useremail").val().trim();
+                var ucontact = $("#usercontact").val().trim();
+                
+                // Show loading state
+                $(this).addClass('loading').html('<span class="spinner"></span> Creating Account...');
+                
+                try {
+                    myContract.methods.RegisterUserAccount(hashcode, uname, ucontact, uemail)
+                        .send({from: hashcode, gas: '3000000'})
+                        .then(function(receipt) {
+                            Cookies.set('hashcodecp', hashcode, {expires: 14});
+                            Cookies.set('usernamecp', uname, {expires: 14});
+                            
+                            showMessage("Account created successfully! Redirecting...", "success");
+                            
+                            setTimeout(function() {
+                                window.location.replace('userdashboardpanelchoice.html');
+                            }, 2000);
+                        })
+                        .catch(function(error) {
+                            $("#btn_action").removeClass('loading').html('Create Account');
+                            showMessage("Error creating account. Please try again.", "error");
+                            console.error("Registration error:", error);
+                        });
+                } catch (error) {
+                    $("#btn_action").removeClass('loading').html('Create Account');
+                    showMessage("Please connect your Web3 wallet first.", "error");
+                    console.error("Web3 error:", error);
+                }
+            });
+        });
+    </script>
+</body>
+</html>
